@@ -60,7 +60,8 @@ function init(){renderSaved();loadHome()}init();
 
 /* Receive the selected NERO shell theme from the parent browser app. */
 window.addEventListener('message',event=>{
-  if(event.origin!=='https://ubg-site-dev.pages.dev'&&event.origin!=='https://beans.work.gd')return;
+  const trustedNeroOrigins=new Set(['https://ubg-site-dev.pages.dev','https://ubg-site.pages.dev','https://nero-ubg.us.ci','https://beans.work.gd']);
+  if(!trustedNeroOrigins.has(event.origin))return;
   if(event.data?.type!=='NERO_THEME_SYNC')return;
   const allowedThemes=['default','mint','nord','amoled','aero-glass','custom'];
   const theme=allowedThemes.includes(event.data.theme)?event.data.theme:'default';
