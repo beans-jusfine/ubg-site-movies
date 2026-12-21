@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const WATCH_STORE='nero.movies.watchlist.v2',HISTORY_STORE='nero.movies.history.v2',IMG='https://image.tmdb.org/t/p/';
 const apiKey='520a52886f1ed8169caf3e28261c87c7';
-let watchlist=read(WATCH_STORE),history=read(HISTORY_STORE),searchTimer=0;
+let watchlist=read(WATCH_STORE),history=read(HISTORY_STORE),searchTimer=0,animeLoaded=false;
 function historyType(x){return x.type||x.media_type||(x.first_air_date?'tv':'movie')}
 function normalizeHistory(){const seen=new Set();history=history.map(x=>({...x,type:historyType(x)})).filter(x=>{const k=historyType(x)+':'+x.id;if(!x.id||seen.has(k))return false;seen.add(k);return true;});}
 normalizeHistory();
@@ -17,7 +17,7 @@ function img(p,size='w342'){return p?IMG+size+p:''}
 function name(x){return x.title||x.name||x.original_title||x.original_name||'Untitled'}
 function year(x){const d=x.release_date||x.first_air_date||'';return d?d.slice(0,4):'—'}
 function type(x){return x.media_type||(x.first_air_date?'tv':'movie')}
-function go(p){$$('.page').forEach(x=>x.classList.toggle('active',x.id===p+'-page'));$$('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));window.scrollTo({top:0,behavior:'smooth'})}
+function go(p){$('.page').forEach(x=>x.classList.toggle('active',x.id===p+'-page'));$('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));window.scrollTo({top:0,behavior:'smooth'});if(p==='anime')loadAnime()}
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 const heroDiscover=$('#hero-discover');if(heroDiscover)heroDiscover.onclick=()=>go('movies');
 async function api(path){const u=new URL('https://api.themoviedb.org/3'+path);u.searchParams.set('api_key',apiKey);u.searchParams.set('language','en-US');const r=await fetch(u);if(!r.ok)throw Error(r.status===401?'TMDB rejected that API key. Check it in Settings.':'TMDB request failed ('+r.status+').');return r.json()}
@@ -42,6 +42,27 @@ function nextFeatured(){if(featuredMovies.length<2)return;featuredIndex=(feature
 function restartFeaturedTimer(){clearInterval(featuredTimer);featuredTimer=setInterval(nextFeatured,5000)}
 function setupFeatured(items){featuredMovies=items.slice(0,10);featuredIndex=0;renderFeatured();restartFeaturedTimer();$('#featured-next').onclick=()=>{nextFeatured();restartFeaturedTimer()}}
 
+async function loadAnime(){
+ if(animeLoaded)return;
+ const target=$('#anime-rows');
+ target.innerHTML='<div class="detail-loading">Loading anime…</div>';
+ try{
+  const [series,films,trending]=await Promise.all([
+   api('/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc'),
+   api('/discover/movie?with_genres=16&with_original_language=ja&sort_by=popularity.desc'),
+   api('/trending/all/week')
+  ]);
+  const trendingAnime=(trending.results||[]).filter(x=>(x.media_type==='tv'||x.media_type==='movie')&&x.original_language==='ja');
+  target.innerHTML=row('Popular Anime Series','Japanese animated series, ranked by popularity',(series.results||[]).slice(0,18))
+   +row('Anime Movies','Japanese animated films to add to your watchlist',(films.results||[]).slice(0,18))
+   +row('Trending Anime','Japanese animation trending this week',trendingAnime.slice(0,18));
+  bind(target);
+  animeLoaded=true;
+ }catch(e){
+  target.innerHTML='<div class="empty-panel"><h3>Anime catalog unavailable</h3><p>'+esc(e.message)+'</p><button class="secondary-btn" id="retry-anime" type="button">Try again</button></div>';
+  $('#retry-anime').onclick=()=>{animeLoaded=false;loadAnime()};
+ }
+}
 async function loadHome(){try{const [trend,movies,tv]=await Promise.all([api('/trending/all/week'),api('/movie/popular'),api('/tv/popular')]);setupFeatured(movies.results.filter(x=>x.backdrop_path));$('#home-rows').innerHTML=row('Trending this week','Popular across movies and TV',trend.results.filter(x=>x.media_type!=='person').slice(0,18))+row('Popular Movies','Fan favorites right now',movies.results.slice(0,18))+row('Popular TV Shows','Series worth discovering',tv.results.slice(0,18));$('#movie-rows').innerHTML=row('Popular Movies','Most popular movies',movies.results)+row('Trending Movies','Trending this week',(await api('/trending/movie/week')).results)+row('Top Rated','Highest-rated movies',(await api('/movie/top_rated')).results);$('#show-rows').innerHTML=row('Popular TV Shows','Most popular series',tv.results)+row('Trending TV','Trending this week',(await api('/trending/tv/week')).results)+row('Top Rated Shows','Highest-rated series',(await api('/tv/top_rated')).results);bind()}catch(e){const msg='<div class="empty-panel"><h3>Catalog unavailable</h3><p>'+esc(e.message)+'</p><button class="secondary-btn" id="retry-catalog">Try again</button></div>';['home-rows','movie-rows','show-rows'].forEach(id=>$('#'+id).innerHTML=msg);$('#retry-catalog').onclick=loadHome}}
 function toggleWatch(t,id){const obj=window.neroCache&&window.neroCache[t+':'+id],found=watchlist.some(x=>x.id==id&&x.type===t);if(found)watchlist=watchlist.filter(x=>!(x.id==id&&x.type===t));else if(obj)watchlist.unshift({...obj,type:t});else{toast('Open the title details first');return}persist();renderSaved();toast(found?'Removed from Watchlist':'Added to Watchlist')}
 function sourceUrl(source,t,id,at=0){const key=encodeURIComponent(id),position=Math.max(0,Math.floor(Number(at)||0));if(source==='vidfast'){const url=t==='tv'?'https://vidfast.vc/tv/'+key+'/1/1':'https://vidfast.vc/movie/'+key;return position>15?url+'?startAt='+position:url}if(source==='vidspark'){const url=t==='tv'?'https://vidspark.to/tv/'+key+'/1/1':'https://vidspark.to/movie/'+key;return position>15?url+'?t='+position:url}if(source==='yapgrid'){const url=t==='tv'?'https://yapgrid.com/embed/tv/'+key+'/1/1':'https://yapgrid.com/embed/movie/'+key;return position>15?url+'?startAt='+position:url}if(source==='vidsrc'){const url=t==='tv'?'https://vidsrc.sh/embed/tv/'+key:'https://vidsrc.sh/embed/movie/'+key;return position>15?url+'?startAt='+position:url}return ''}
