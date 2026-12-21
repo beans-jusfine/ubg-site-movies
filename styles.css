@@ -341,3 +341,11 @@ html[data-nero-theme="aero-glass"] .detail-actions .primary-btn {
 
 /* Playback resume choice prompt */
 .resume-dialog{width:min(440px,calc(100vw - 28px));padding:0;border:1px solid #383838;border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 24px 80px #000b}.resume-dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}.resume-prompt{padding:26px}.resume-prompt h2{font-size:23px;line-height:1.15;margin:10px 0}.resume-prompt p{color:var(--muted);font-size:13px;line-height:1.6}.resume-prompt-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}.resume-prompt-actions .text-btn{margin-left:auto}@media(max-width:480px){.resume-prompt{padding:21px}.resume-prompt-actions{display:grid;grid-template-columns:1fr}.resume-prompt-actions .text-btn{margin:0}}
+
+/* Dedicated Anime collection */
+.anime-heading{padding-bottom:18px}
+.anime-banner{min-height:178px;margin:0 0 34px;padding:28px 34px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:20px;overflow:hidden;background:radial-gradient(ellipse at 82% 50%,color-mix(in srgb,var(--acc,#fff) 15%,transparent),transparent 48%),linear-gradient(120deg,var(--panel),var(--bg))}
+.anime-banner h2{margin:9px 0 5px;font-size:clamp(22px,3vw,31px);letter-spacing:-1px}
+.anime-banner p{margin:0;color:var(--muted);font-size:12px}
+.anime-mark{font-size:clamp(40px,8vw,76px);font-weight:900;letter-spacing:.08em;color:var(--text);opacity:.13;white-space:nowrap}
+@media(max-width:560px){.anime-banner{min-height:145px;padding:22px}.anime-mark{font-size:38px}}
